@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ค้นหาเมนูอาหาร - FoodFinder</title>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #4f46e5;
+      --primary-soft: #eef2ff;
+      --accent: #10b981;
+      --accent-soft: #ecfdf5;
+      --text-main: #1e293b;
+      --text-sub: #64748b;
+      --bg: #f8fafc;
+      --white: #ffffff;
+    }
+
+    body {
+      font-family: 'Prompt', sans-serif;
+      background-color: var(--bg);
+      margin: 0;
+      color: var(--text-main);
+    }
+
+    /* NAVBAR */
+    .navbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem 5%;
+      background: var(--white);
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--primary);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .back-btn {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: none;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* HEADER & SEARCH */
+    .header {
+      text-align: center;
+      padding: 40px 5%;
+      background: linear-gradient(to bottom, #ffffff, #f8fafc);
+    }
+
+    .header h1 {
+      font-size: 2rem;
+      margin-bottom: 20px;
+    }
+
+    .search-container {
+      position: relative;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    #searchInput {
+      width: 100%;
+      padding: 16px 25px;
+      border: 2px solid #e2e8f0;
+      border-radius: 50px;
+      font-size: 1rem;
+      font-family: 'Prompt';
+      outline: none;
+      transition: 0.3s;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    }
+
+    #searchInput:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px var(--primary-soft);
+    }
+
+    /* FOOD GRID */
+    .food-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 25px;
+      padding: 0 5% 50px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    /* CARD STYLE */
+    .food-card {
+      background: var(--white);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+      transition: 0.3s;
+      cursor: pointer;
+      border: 1px solid #f1f5f9;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .food-card:hover {
+      transform: translateY(-8px);
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+    }
+
+    .food-card img {
+      width: 100%;
+      height: 200px;
+      object-fit: cover;
+    }
+
+    .food-info {
+      padding: 20px;
+      flex-grow: 1;
+    }
+
+    .shop-tag {
+      font-size: 0.8rem;
+      color: var(--text-sub);
+      display: block;
+      margin-bottom: 5px;
+    }
+
+    .food-info h3 {
+      margin: 0 0 10px;
+      font-size: 1.2rem;
+      color: var(--text-main);
+    }
+
+    .footer-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: auto;
+    }
+
+    .price-tag {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 4px 12px;
+      border-radius: 12px;
+    }
+
+    .no-data {
+      text-align: center;
+      grid-column: 1/-1;
+      padding: 100px 20px;
+      color: var(--text-sub);
+    }
+  </style>
+</head>
+<body>
+
+<nav class="navbar">
+  <h2 class="logo" onclick="goHome()">🍜 FoodFinder</h2>
+  <button class="back-btn" onclick="goBack()">← ย้อนกลับ</button>
+</nav>
+
+<div class="header">
+  <h1>อยากทานเมนูไหนดี?</h1>
+  <div class="search-container">
+    <input type="text" id="searchInput" placeholder="พิมพ์ชื่อเมนูอาหาร เช่น กะเพรา, ซูชิ, พิซซ่า..." onkeyup="handleFilter()">
+  </div>
+</div>
+
+<div class="food-grid" id="foodDisplay">
+  </div>
+
+<script>
+const API_URL = "http://localhost:3000";
+let allFoods = []; // ตัวแปรเก็บข้อมูลเมนูทั้งหมด
+
+window.onload = loadAllFoods;
+
+async function loadAllFoods() {
+    const display = document.getElementById("foodDisplay");
+    try {
+        // ต้องสร้าง API endpoint: /get-all-foods ที่ทำการ JOIN ตารางร้านค้าด้วย
+        const response = await fetch(`${API_URL}/get-all-foods`);
+        allFoods = await response.json();
+        
+        renderFoods(allFoods);
+    } catch (error) {
+        display.innerHTML = "<div class='no-data'>❌ ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้</div>";
+    }
+}
+
+function renderFoods(foods) {
+    const display = document.getElementById("foodDisplay");
+    display.innerHTML = "";
+
+    if (foods.length === 0) {
+        display.innerHTML = "<div class='no-data'>ไม่พบเมนูอาหารที่คุณค้นหา</div>";
+        return;
+    }
+
+    foods.forEach(food => {
+        // ใช้รูปอาหาร ถ้าไม่มีให้ใช้รูป Default
+        const imgPath = food.image_url 
+            ? `${API_URL}/uploads/${food.image_url}` 
+            : 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?q=80&w=400&h=300&auto=format&fit=crop';
+
+        display.innerHTML += `
+            <div class="food-card" onclick="openRestaurant(${food.shop_id})">
+                <img src="${imgPath}" alt="${food.name}" onerror="this.src='https://via.placeholder.com/400x300?text=Food'">
+                <div class="food-info">
+                    <span class="shop-tag">📍 ${food.shop_name}</span>
+                    <h3>${food.name}</h3>
+                    <div class="footer-card">
+                        <span style="color: var(--text-sub); font-size: 0.9rem;">฿ ราคา</span>
+                        <span class="price-tag">${food.price}</span>
+                    </div>
+                </div>
+            </div>
+        `;
+    });
+}
+
+function handleFilter() {
+    const keyword = document.getElementById("searchInput").value.toLowerCase();
+    const filtered = allFoods.filter(food => 
+        food.name.toLowerCase().includes(keyword) || 
+        food.shop_name.toLowerCase().includes(keyword)
+    );
+    renderFoods(filtered);
+}
+
+function openRestaurant(id) { window.location.href = `restaurant.html?id=${id}`; }
+function goBack() { window.history.back(); }
+function goHome() { window.location.href = "home.html"; }
+</script>
+
+</body>
+</html>

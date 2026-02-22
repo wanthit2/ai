@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Food App</title>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --success: #10b981;
+            --bg: #f8fafc;
+            --white: #ffffff;
+            --text-main: #1e293b;
+            --text-sub: #64748b;
+        }
+
+        body { font-family: 'Prompt', sans-serif; background: var(--bg); margin: 0; padding: 20px; color: var(--text-main); }
+        .container { max-width: 1100px; margin: 0 auto; }
+        
+        header { text-align: center; margin-bottom: 40px; }
+        header h2 { margin: 0; font-size: 2rem; color: var(--text-main); }
+
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; margin-bottom: 40px; }
+        
+        .card { 
+            background: var(--white); 
+            padding: 25px; 
+            border-radius: 16px; 
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+        }
+
+        .card h3 { margin: 0 0 20px; font-size: 1.25rem; color: var(--primary); display: flex; align-items: center; gap: 10px; }
+
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: 500; font-size: 0.9rem; }
+        
+        input, select {
+            width: 100%; padding: 10px; border: 1.5px solid #e2e8f0;
+            border-radius: 8px; box-sizing: border-box; outline: none;
+        }
+
+        .preview-box {
+            width: 100%; height: 120px; border: 2px dashed #e2e8f0;
+            border-radius: 8px; margin-bottom: 10px; display: flex;
+            align-items: center; justify-content: center; overflow: hidden; background: #f1f5f9;
+        }
+        .preview-box img { width: 100%; height: 100%; object-fit: cover; }
+
+        button {
+            width: 100%; padding: 12px; background: var(--primary);
+            color: white; border: none; border-radius: 8px;
+            cursor: pointer; font-weight: 600; transition: all 0.2s;
+        }
+
+        button:hover { opacity: 0.9; transform: translateY(-1px); }
+        .btn-success { background: var(--success); }
+
+        /* ส่วนแสดงสถานะการดึงพิกัด */
+        #coordStatus { font-size: 0.75rem; margin-top: 5px; font-weight: 600; }
+
+        .shop-section { margin-top: 50px; border-top: 2px solid #e2e8f0; padding-top: 30px; }
+        .shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; margin-top: 20px; }
+        .shop-item {
+            background: white; border-radius: 12px; overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05); transition: 0.3s;
+            border: 1px solid #e2e8f0;
+        }
+        .shop-item:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.1); }
+        .shop-img { width: 100%; height: 160px; object-fit: cover; background: #ddd; }
+        .shop-info { padding: 15px; }
+        .shop-info h4 { margin: 0 0 5px; font-size: 1.1rem; }
+        .shop-tags { font-size: 0.8rem; color: var(--primary); margin-bottom: 10px; }
+        .btn-view { 
+            display: block; width: 100%; text-align: center; text-decoration: none;
+            background: #f1f5f9; color: var(--text-main); font-size: 0.85rem; 
+            padding: 8px; border-radius: 6px; border: 1px solid #e2e8f0;
+        }
+        .btn-view:hover { background: #e2e8f0; }
+
+        @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h2>🛠️ Admin Panel</h2>
+    </header>
+    
+    <div class="grid">
+        <div class="card">
+            <h3>🏢 เพิ่มร้านค้าใหม่</h3>
+            <div class="form-group">
+                <label>รูปหน้าร้าน</label>
+                <div class="preview-box" id="shopPreview"><small>No Image</small></div>
+                <input type="file" id="shopImageInput" accept="image/*" onchange="preview(event, 'shopPreview')">
+            </div>
+            <div class="form-group">
+                <label>ชื่อร้านค้า</label>
+                <input type="text" id="shopNameInput" placeholder="ชื่อร้าน">
+            </div>
+            <div class="form-group">
+                <label>Hashtags</label>
+                <input type="text" id="hashtagInput" placeholder="#อร่อยบอกต่อ">
+            </div>
+            <div class="form-group">
+                <label>พิกัดร้าน (วางลิงก์จาก Google Maps)</label>
+                <input type="text" id="mapLinkInput" placeholder="วางลิงก์แผนที่ที่นี่..." oninput="extractCoords(this.value)">
+                <input type="hidden" id="latInput">
+                <input type="hidden" id="lngInput">
+                <div id="coordStatus">โปรดวางลิงก์เพื่อดึงพิกัด</div>
+            </div>
+            <button onclick="saveShop()">➕ บันทึกร้านค้า</button>
+        </div>
+
+        <div class="card">
+            <h3>🍜 เพิ่มเมนูอาหาร</h3>
+            <div class="form-group">
+                <label>รูปอาหาร</label>
+                <div class="preview-box" id="foodPreview"><small>No Image</small></div>
+                <input type="file" id="foodImageInput" accept="image/*" onchange="preview(event, 'foodPreview')">
+            </div>
+            <div class="form-group">
+                <label>เลือกร้านค้า</label>
+                <select id="shopSelect"><option value="">-- โหลดข้อมูล --</option></select>
+            </div>
+            <div class="form-group">
+                <label>ชื่อเมนู</label>
+                <input type="text" id="foodNameInput" placeholder="ชื่อเมนู">
+            </div>
+            <div class="form-group">
+                <label>ราคา (บาท)</label>
+                <input type="number" id="foodPriceInput" placeholder="0.00">
+            </div>
+            <button class="btn-success" onclick="saveFood()">💾 บันทึกเมนู</button>
+        </div>
+    </div>
+
+    <div class="shop-section">
+        <h3>📂 รายชื่อร้านค้าทั้งหมดในระบบ</h3>
+        <div class="shop-grid" id="shopDisplay"></div>
+    </div>
+</div>
+
+<script>
+    const API_URL = "http://localhost:3000";
+
+    // ฟังก์ชันดึงพิกัดจากลิงก์ Google Maps
+    function extractCoords(link) {
+        const status = document.getElementById("coordStatus");
+        const latInput = document.getElementById("latInput");
+        const lngInput = document.getElementById("lngInput");
+
+        // Regex สำหรับลิงก์ยาว (ดึงค่าหลัง @)
+        const regexLong = /@(-?\d+\.\d+),(-?\d+\.\d+)/;
+        const match = link.match(regexLong);
+
+        if (match) {
+            latInput.value = match[1];
+            lngInput.value = match[2];
+            status.innerText = `✅ ตรวจพบพิกัด: ${match[1]}, ${match[2]}`;
+            status.style.color = "#10b981";
+        } else {
+            latInput.value = "";
+            lngInput.value = "";
+            status.innerText = "❌ ลิงก์ไม่ถูกต้อง (โปรดใช้ลิงก์จาก Browser)";
+            status.style.color = "#ef4444";
+        }
+    }
+
+    function preview(event, viewerId) {
+        const viewer = document.getElementById(viewerId);
+        const file = event.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = (e) => viewer.innerHTML = `<img src="${e.target.result}">`;
+            reader.readAsDataURL(file);
+        }
+    }
+
+    window.onload = function() { loadShops(); };
+
+    function loadShops() {
+        fetch(`${API_URL}/get-shops`)
+            .then(res => res.json())
+            .then(shops => {
+                const select = document.getElementById("shopSelect");
+                const display = document.getElementById("shopDisplay");
+                select.innerHTML = '<option value="">-- เลือกร้านค้า --</option>';
+                display.innerHTML = "";
+
+                shops.forEach(shop => {
+                    select.innerHTML += `<option value="${shop.id}">${shop.name}</option>`;
+                    const imgPath = shop.image_url ? `${API_URL}/uploads/${shop.image_url}` : 'https://via.placeholder.com/300x160?text=No+Image';
+                    display.innerHTML += `
+                        <div class="shop-item">
+                            <img src="${imgPath}" class="shop-img">
+                            <div class="shop-info">
+                                <h4>${shop.name}</h4>
+                                <div class="shop-tags">${shop.hashtags || ''}</div>
+                                <a href="restaurant.html?id=${shop.id}" class="btn-view">🔍 ดูรายละเอียดร้าน</a>
+                            </div>
+                        </div>
+                    `;
+                });
+            });
+    }
+
+    async function saveShop() {
+        const lat = document.getElementById("latInput").value;
+        const lng = document.getElementById("lngInput").value;
+
+        if(!lat || !lng) return alert("กรุณาวางลิงก์ Google Maps ที่มีพิกัดถูกต้องก่อนบันทึก");
+
+        const formData = new FormData();
+        formData.append('shopName', document.getElementById("shopNameInput").value);
+        formData.append('shopImage', document.getElementById("shopImageInput").files[0]);
+        formData.append('hashtags', document.getElementById("hashtagInput").value);
+        formData.append('lat', lat);
+        formData.append('lng', lng);
+
+        const res = await fetch(`${API_URL}/add-shop`, { method: 'POST', body: formData });
+        const data = await res.json();
+        alert(data.message);
+        loadShops(); 
+    }
+
+    async function saveFood() {
+        const formData = new FormData();
+        formData.append('shopId', document.getElementById("shopSelect").value);
+        formData.append('foodName', document.getElementById("foodNameInput").value);
+        formData.append('price', document.getElementById("foodPriceInput").value);
+        formData.append('foodImage', document.getElementById("foodImageInput").files[0]);
+
+        const res = await fetch(`${API_URL}/add-food`, { method: 'POST', body: formData });
+        const data = await res.json();
+        alert(data.message);
+        location.reload();
+    }
+</script>
+
+</body>
+</html>
