@@ -23,6 +23,11 @@ function login() {
   const username = document.getElementById("loginUsername").value;
   const password = document.getElementById("loginPassword").value;
 
+  if (!username || !password) {
+    alert("กรุณากรอกข้อมูลให้ครบถ้วน");
+    return;
+  }
+
   fetch(`${API}/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -30,23 +35,27 @@ function login() {
   })
     .then(res => res.json())
     .then(data => {
-      console.log("Response from Server:", data); // 👈 เพิ่มบรรทัดนี้เพื่อเช็คค่าใน F12
-
-      if (data.username) {
-        localStorage.setItem("user", data.username);
+      // เปลี่ยนจากเช็ค data.username เป็นเช็คเงื่อนไขความสำเร็จที่ API ส่งมา
+      if (data.success || data.username) { 
+        alert(data.message || "เข้าสู่ระบบสำเร็จ");
         
-        // ตรวจสอบว่า API ส่งคำว่า role หรือ type มากันแน่
-        const userRole = data.role || data.type; 
-        localStorage.setItem("role", userRole);
+        localStorage.setItem("user", data.username);
+        // ตรวจสอบให้มั่นใจว่า Backend ส่ง data.role หรือ data.type กลับมาจริงๆ
+        localStorage.setItem("role", data.role); 
 
-        if (userRole === "admin") {
+        // ตรวจสอบ Role เพื่อแยกหน้า
+        if (data.role === "admin") {
           window.location.href = "admin_dashboard.html";
         } else {
           window.location.href = "home.html";
         }
       } else {
-        alert(data.message || "Login Failed");
+        alert(data.message || "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง");
       }
+    })
+    .catch(err => {
+      console.error("Error:", err);
+      alert("เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์");
     });
 }
 

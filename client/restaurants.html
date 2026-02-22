@@ -53,7 +53,10 @@
       border-radius: 8px;
       font-weight: 600;
       cursor: pointer;
+      transition: 0.2s;
     }
+
+    .back-btn:hover { background: #e0e7ff; }
 
     /* HEADER & SEARCH */
     .header {
@@ -83,6 +86,7 @@
       outline: none;
       transition: 0.3s;
       box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+      box-sizing: border-box;
     }
 
     #searchInput:focus {
@@ -111,6 +115,7 @@
       border: 1px solid #f1f5f9;
       display: flex;
       flex-direction: column;
+      height: 100%;
     }
 
     .food-card:hover {
@@ -127,6 +132,8 @@
     .food-info {
       padding: 20px;
       flex-grow: 1;
+      display: flex;
+      flex-direction: column;
     }
 
     .shop-tag {
@@ -147,6 +154,7 @@
       justify-content: space-between;
       align-items: center;
       margin-top: auto;
+      padding-top: 15px;
     }
 
     .price-tag {
@@ -176,29 +184,50 @@
 <div class="header">
   <h1>อยากทานเมนูไหนดี?</h1>
   <div class="search-container">
-    <input type="text" id="searchInput" placeholder="พิมพ์ชื่อเมนูอาหาร เช่น กะเพรา, ซูชิ, พิซซ่า..." onkeyup="handleFilter()">
+    <input type="text" id="searchInput" placeholder="พิมพ์ชื่อเมนูอาหาร หรือชื่อร้าน..." onkeyup="handleFilter()">
   </div>
 </div>
 
 <div class="food-grid" id="foodDisplay">
-  </div>
+  <div class='no-data'>กำลังโหลดเมนูอาหาร...</div>
+</div>
 
 <script>
-const API_URL = "http://localhost:3000";
-let allFoods = []; // ตัวแปรเก็บข้อมูลเมนูทั้งหมด
+// --- ส่วนที่ต้องแก้ไข URL ---
+// ถ้าใช้ Ngrok ให้เปลี่ยนตรงนี้เป็นลิงก์ Ngrok (พอร์ต 3000)
+const API_URL = "http://localhost:3000"; 
 
-window.onload = loadAllFoods;
+let allFoods = []; 
+
+// แก้ไข window.onload ให้รองรับการรับค่าจาก URL Parameter
+window.onload = async function() {
+    // 1. โหลดข้อมูลทั้งหมดก่อน
+    await loadAllFoods();
+
+    // 2. ตรวจสอบคำค้นหาจาก URL (?search=ก๋วยเตี๋ยว)
+    const urlParams = new URLSearchParams(window.location.search);
+    const searchQuery = urlParams.get('search');
+
+    if (searchQuery) {
+        const searchInput = document.getElementById("searchInput");
+        if (searchInput) {
+            searchInput.value = searchQuery;
+            handleFilter(); // กรองข้อมูลทันที
+        }
+    }
+};
 
 async function loadAllFoods() {
     const display = document.getElementById("foodDisplay");
     try {
-        // ต้องสร้าง API endpoint: /get-all-foods ที่ทำการ JOIN ตารางร้านค้าด้วย
         const response = await fetch(`${API_URL}/get-all-foods`);
-        allFoods = await response.json();
+        if (!response.ok) throw new Error("Network response was not ok");
         
+        allFoods = await response.json();
         renderFoods(allFoods);
     } catch (error) {
-        display.innerHTML = "<div class='no-data'>❌ ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้</div>";
+        console.error("Fetch Error:", error);
+        display.innerHTML = `<div class='no-data'>❌ ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้<br><small>${error.message}</small></div>`;
     }
 }
 
@@ -207,12 +236,12 @@ function renderFoods(foods) {
     display.innerHTML = "";
 
     if (foods.length === 0) {
-        display.innerHTML = "<div class='no-data'>ไม่พบเมนูอาหารที่คุณค้นหา</div>";
+        display.innerHTML = "<div class='no-data'>🔍 ไม่พบเมนูอาหารที่คุณค้นหา</div>";
         return;
     }
 
     foods.forEach(food => {
-        // ใช้รูปอาหาร ถ้าไม่มีให้ใช้รูป Default
+        // จัดการเรื่อง Path รูปภาพ
         const imgPath = food.image_url 
             ? `${API_URL}/uploads/${food.image_url}` 
             : 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?q=80&w=400&h=300&auto=format&fit=crop';
@@ -235,6 +264,7 @@ function renderFoods(foods) {
 
 function handleFilter() {
     const keyword = document.getElementById("searchInput").value.toLowerCase();
+    // ค้นหาทั้งจากชื่ออาหาร และชื่อร้านค้า
     const filtered = allFoods.filter(food => 
         food.name.toLowerCase().includes(keyword) || 
         food.shop_name.toLowerCase().includes(keyword)
@@ -243,7 +273,7 @@ function handleFilter() {
 }
 
 function openRestaurant(id) { window.location.href = `restaurant.html?id=${id}`; }
-function goBack() { window.history.back(); }
+function goBack() { window.location.href = "home.html"; }
 function goHome() { window.location.href = "home.html"; }
 </script>
 
