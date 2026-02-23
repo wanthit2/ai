@@ -70,7 +70,7 @@ app.get("/get-shops", (req, res) => {
 /* =================== FOOD MANAGEMENT (ฉบับแก้ไข) =================== */
 app.post("/add-food", upload.single('foodImage'), (req, res) => {
     // รับข้อมูลตัวหนังสือจาก req.body
-    const { shopId, foodName, price } = req.body;
+    const { shopId, foodName, price, category } = req.body; // ต้องมี category ตรงนี้
     // รับชื่อไฟล์รูปภาพจาก req.file
     const imageUrl = req.file ? req.file.filename : null;
 
@@ -141,6 +141,80 @@ app.get("/get-all-foods", (req, res) => {
         res.json(results);
     });
 });
+
+// 1. API ดึงข้อมูลอาหารรายเมนู
+app.get("/get-food/:id", (req, res) => {
+    const sql = "SELECT * FROM foods WHERE id = ?";
+    db.query(sql, [req.params.id], (err, result) => {
+        if (err) return res.status(500).send(err);
+        res.json(result[0]);
+    });
+});
+
+// 2. API อัปเดตข้อมูลอาหาร
+app.post("/update-food", upload.single('foodImage'), (req, res) => {
+    const { id, name, price, category } = req.body;
+    let sql = "";
+    let params = [];
+
+    if (req.file) {
+        // ถ้ามีการอัปโหลดรูปใหม่
+        sql = "UPDATE foods SET name = ?, price = ?, category = ?, image_url = ? WHERE id = ?";
+        params = [name, price, category, req.file.filename, id];
+    } else {
+        // ถ้าใช้รูปเดิม
+        sql = "UPDATE foods SET name = ?, price = ?, category = ? WHERE id = ?";
+        params = [name, price, category, id];
+    }
+
+    db.query(sql, params, (err, result) => {
+        if (err) return res.status(500).json({ error: err.message });
+        res.json({ message: "อัปเดตข้อมูลสำเร็จ!" });
+    });
+});
+
+// ดึงอาหารทั้งหมดพร้อมชื่อร้านค้า (ใช้ JOIN)
+app.get("/get-all-foods", (req, res) => {
+    const sql = `
+        SELECT foods.*, shops.name AS shop_name 
+        FROM foods 
+        LEFT JOIN shops ON foods.shop_id = shops.id 
+        ORDER BY foods.id DESC
+    `;
+    db.query(sql, (err, result) => {
+        if (err) return res.status(500).json(err);
+        res.json(result);
+    });
+});
+
+// API สำหรับลบ
+app.delete("/delete-food/:id", (req, res) => {
+    db.query("DELETE FROM foods WHERE id = ?", [req.params.id], (err, result) => {
+        if (err) return res.status(500).json(err);
+        res.json({ message: "ลบเมนูเรียบร้อย!" });
+    });
+});
+
+// API สำหรับดึงข้อมูลอาหาร "เฉพาะจานเดียว" ตาม ID (สำหรับหน้าแก้ไข)
+app.get("/get-food/:id", (req, res) => {
+    const foodId = req.params.id;
+    const sql = "SELECT * FROM foods WHERE id = ?";
+    
+    db.query(sql, [foodId], (err, result) => {
+        if (err) {
+            console.error("Database Error:", err);
+            return res.status(500).json({ error: "เกิดข้อผิดพลาดในการดึงข้อมูล" });
+        }
+        
+        if (result.length === 0) {
+            return res.status(404).json({ message: "ไม่พบข้อมูลอาหารที่ระบุ" });
+        }
+        
+        // ส่งข้อมูลอาหารจานนั้นกลับไป (เป็น Object ตัวเดียว)
+        res.json(result[0]);
+    });
+});
+
 
 // เริ่มต้น Server ครั้งเดียวพอครับ
 const PORT = 3000;

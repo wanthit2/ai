@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ค้นหาเมนูอาหาร - FoodFinder</title>
+  <title>FoodFinder - ค้นหาอาหารด้วย AI</title>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;600&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -15,6 +15,7 @@
       --text-sub: #64748b;
       --bg: #f8fafc;
       --white: #ffffff;
+      --ai-gradient: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
     }
 
     body {
@@ -31,7 +32,7 @@
       align-items: center;
       padding: 1rem 5%;
       background: var(--white);
-      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+      box-shadow: 0 2px 10px rgba(0,0,0,0.05);
       position: sticky;
       top: 0;
       z-index: 100;
@@ -43,218 +44,206 @@
       color: var(--primary);
       cursor: pointer;
       margin: 0;
+      text-decoration: none;
     }
 
-    .back-btn {
-      background: var(--primary-soft);
-      color: var(--primary);
+    /* HEADER & SEARCH */
+    .header {
+      text-align: center;
+      padding: 50px 5%;
+      background: linear-gradient(to bottom, #ffffff, #f1f5f9);
+    }
+
+    .search-container {
+      max-width: 650px;
+      margin: 0 auto 30px;
+    }
+
+    #searchInput {
+      width: 100%;
+      padding: 18px 30px;
+      border: 2px solid #e2e8f0;
+      border-radius: 50px;
+      font-size: 1.1rem;
+      font-family: 'Prompt';
+      outline: none;
+      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+      transition: 0.3s;
+    }
+
+    #searchInput:focus { border-color: var(--primary); }
+
+    /* AI ASSISTANT BOX */
+    .ai-box {
+      max-width: 650px;
+      margin: 0 auto;
+      padding: 30px;
+      background: var(--white);
+      border-radius: 24px;
+      position: relative;
+      border: 2px solid transparent;
+      background-image: linear-gradient(white, white), var(--ai-gradient);
+      background-origin: border-box;
+      background-clip: padding-box, border-box;
+      box-shadow: 0 20px 25px -5px rgba(99, 102, 241, 0.15);
+    }
+
+    .ai-badge {
+      display: inline-block;
+      background: var(--ai-gradient);
+      color: white;
+      padding: 4px 12px;
+      border-radius: 50px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .ai-input-group {
+      display: flex;
+      gap: 12px;
+      margin-top: 15px;
+    }
+
+    .ai-input-group input {
+      flex: 1;
+      padding: 14px 22px;
+      border-radius: 14px;
+      border: 1px solid #e2e8f0;
+      outline: none;
+      font-family: 'Prompt';
+    }
+
+    .ai-btn {
+      background: var(--ai-gradient);
+      color: white;
       border: none;
-      padding: 8px 16px;
-      border-radius: 8px;
+      padding: 0 25px;
+      border-radius: 14px;
       font-weight: 600;
       cursor: pointer;
       transition: 0.2s;
     }
 
-    .back-btn:hover { background: #e0e7ff; }
+    .ai-btn:hover { opacity: 0.9; transform: scale(1.02); }
 
-    /* HEADER & SEARCH */
-    .header {
-      text-align: center;
-      padding: 40px 5%;
-      background: linear-gradient(to bottom, #ffffff, #f8fafc);
-    }
-
-    .header h1 {
-      font-size: 2rem;
-      margin-bottom: 20px;
-    }
-
-    .search-container {
-      position: relative;
-      max-width: 600px;
-      margin: 0 auto;
-    }
-
-    #searchInput {
-      width: 100%;
-      padding: 16px 25px;
-      border: 2px solid #e2e8f0;
-      border-radius: 50px;
-      font-size: 1rem;
-      font-family: 'Prompt';
-      outline: none;
-      transition: 0.3s;
-      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
-      box-sizing: border-box;
-    }
-
-    #searchInput:focus {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 4px var(--primary-soft);
+    #aiResponse {
+      margin-top: 20px;
+      font-weight: 600;
+      color: var(--primary);
+      min-height: 24px;
     }
 
     /* FOOD GRID */
     .food-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      gap: 25px;
-      padding: 0 5% 50px;
-      max-width: 1200px;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 30px;
+      padding: 40px 5%;
+      max-width: 1300px;
       margin: 0 auto;
     }
 
-    /* CARD STYLE */
     .food-card {
       background: var(--white);
-      border-radius: 20px;
+      border-radius: 24px;
       overflow: hidden;
-      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
-      transition: 0.3s;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+      transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
       cursor: pointer;
       border: 1px solid #f1f5f9;
-      display: flex;
-      flex-direction: column;
-      height: 100%;
     }
 
-    .food-card:hover {
-      transform: translateY(-8px);
-      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
-    }
-
-    .food-card img {
-      width: 100%;
-      height: 200px;
-      object-fit: cover;
-    }
-
-    .food-info {
-      padding: 20px;
-      flex-grow: 1;
-      display: flex;
-      flex-direction: column;
-    }
-
-    .shop-tag {
-      font-size: 0.8rem;
-      color: var(--text-sub);
-      display: block;
-      margin-bottom: 5px;
-    }
-
-    .food-info h3 {
-      margin: 0 0 10px;
-      font-size: 1.2rem;
-      color: var(--text-main);
-    }
-
-    .footer-card {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-top: auto;
-      padding-top: 15px;
+    .food-card:hover { transform: translateY(-10px); box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); }
+    .food-card img { width: 100%; height: 220px; object-fit: cover; }
+    
+    .food-info { padding: 25px; }
+    .food-tag {
+      font-size: 0.75rem;
+      background: var(--primary-soft);
+      color: var(--primary);
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-weight: 600;
     }
 
     .price-tag {
-      font-size: 1.2rem;
+      font-size: 1.3rem;
       font-weight: 700;
       color: var(--accent);
-      background: var(--accent-soft);
-      padding: 4px 12px;
-      border-radius: 12px;
     }
 
-    .no-data {
-      text-align: center;
-      grid-column: 1/-1;
-      padding: 100px 20px;
-      color: var(--text-sub);
-    }
+    .no-data { grid-column: 1/-1; text-align: center; padding: 60px; color: var(--text-sub); font-size: 1.2rem; }
   </style>
 </head>
 <body>
 
-<nav class="navbar">
-  <h2 class="logo" onclick="goHome()">🍜 FoodFinder</h2>
-  <button class="back-btn" onclick="goBack()">← ย้อนกลับ</button>
+<<nav class="navbar">
+  <a href="home.html" class="logo">🍜 FoodFinder</a>
+  <div style="font-size: 0.9rem; color: var(--text-sub);">AI อัจฉริยะช่วยคุณเลือก</div>
 </nav>
 
 <div class="header">
-  <h1>อยากทานเมนูไหนดี?</h1>
+  <h1 style="font-size: 2.2rem; margin-bottom: 10px;">วันนี้กินอะไรดี?</h1>
+  <p style="color: var(--text-sub); margin-bottom: 35px;">ค้นหาเมนูโปรดจากทุกร้านค้าในที่เดียว</p>
+
   <div class="search-container">
-    <input type="text" id="searchInput" placeholder="พิมพ์ชื่อเมนูอาหาร หรือชื่อร้าน..." onkeyup="handleFilter()">
+    <input type="text" id="searchInput" placeholder="🔍 พิมพ์ชื่อเมนู หรือชื่อร้านค้า..." onkeyup="handleFilter()">
+  </div>
+
+  <div class="ai-box">
+    <div class="ai-badge">AI ASSISTANT</div>
+    <h3 style="margin:0; font-size: 1.2rem;">✨ ผู้ช่วยวิเคราะห์เมนูตามหมวดหมู่และงบ</h3>
+    <p style="font-size: 0.85rem; color: var(--text-sub); margin: 5px 0;">ตัวอย่าง: "มีเงิน 60 อยากกินของหวาน" หรือ "เมนูเส้น งบ 100"</p>
+    
+    <div class="ai-input-group">
+      <input type="text" id="aiPrompt" placeholder="บอกงบหรือสิ่งที่อยากทาน..." onkeypress="if(event.key==='Enter') askAI()">
+      <button class="ai-btn" onclick="askAI()">วิเคราะห์</button>
+    </div>
+    <div id="aiResponse"></div>
   </div>
 </div>
 
 <div class="food-grid" id="foodDisplay">
-  <div class='no-data'>กำลังโหลดเมนูอาหาร...</div>
+  <div class='no-data'>กำลังเตรียมเมนูอร่อยให้คุณ...</div>
 </div>
 
 <script>
-// --- ส่วนที่ต้องแก้ไข URL ---
-// ถ้าใช้ Ngrok ให้เปลี่ยนตรงนี้เป็นลิงก์ Ngrok (พอร์ต 3000)
 const API_URL = "http://localhost:3000"; 
-
 let allFoods = []; 
 
-// แก้ไข window.onload ให้รองรับการรับค่าจาก URL Parameter
 window.onload = async function() {
-    // 1. โหลดข้อมูลทั้งหมดก่อน
     await loadAllFoods();
-
-    // 2. ตรวจสอบคำค้นหาจาก URL (?search=ก๋วยเตี๋ยว)
-    const urlParams = new URLSearchParams(window.location.search);
-    const searchQuery = urlParams.get('search');
-
-    if (searchQuery) {
-        const searchInput = document.getElementById("searchInput");
-        if (searchInput) {
-            searchInput.value = searchQuery;
-            handleFilter(); // กรองข้อมูลทันที
-        }
-    }
 };
 
 async function loadAllFoods() {
-    const display = document.getElementById("foodDisplay");
     try {
         const response = await fetch(`${API_URL}/get-all-foods`);
-        if (!response.ok) throw new Error("Network response was not ok");
-        
         allFoods = await response.json();
         renderFoods(allFoods);
     } catch (error) {
-        console.error("Fetch Error:", error);
-        display.innerHTML = `<div class='no-data'>❌ ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้<br><small>${error.message}</small></div>`;
+        document.getElementById("foodDisplay").innerHTML = "<div class='no-data'>❌ ไม่สามารถเชื่อมต่อฐานข้อมูลได้</div>";
     }
 }
 
 function renderFoods(foods) {
     const display = document.getElementById("foodDisplay");
-    display.innerHTML = "";
-
-    if (foods.length === 0) {
-        display.innerHTML = "<div class='no-data'>🔍 ไม่พบเมนูอาหารที่คุณค้นหา</div>";
-        return;
-    }
+    display.innerHTML = foods.length ? "" : "<div class='no-data'>🔍 ไม่พบเมนูที่เข้าเงื่อนไข</div>";
 
     foods.forEach(food => {
-        // จัดการเรื่อง Path รูปภาพ
-        const imgPath = food.image_url 
-            ? `${API_URL}/uploads/${food.image_url}` 
-            : 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?q=80&w=400&h=300&auto=format&fit=crop';
-
+        const imgPath = food.image_url ? `${API_URL}/uploads/${food.image_url}` : 'https://via.placeholder.com/400x300?text=No+Image';
         display.innerHTML += `
-            <div class="food-card" onclick="openRestaurant(${food.shop_id})">
-                <img src="${imgPath}" alt="${food.name}" onerror="this.src='https://via.placeholder.com/400x300?text=Food'">
+            <div class="food-card" onclick="window.location.href='restaurant.html?id=${food.shop_id}'">
+                <img src="${imgPath}" onerror="this.src='https://via.placeholder.com/400x300'">
                 <div class="food-info">
-                    <span class="shop-tag">📍 ${food.shop_name}</span>
-                    <h3>${food.name}</h3>
-                    <div class="footer-card">
-                        <span style="color: var(--text-sub); font-size: 0.9rem;">฿ ราคา</span>
-                        <span class="price-tag">${food.price}</span>
+                    <div style="display:flex; justify-content:space-between; align-items:start; margin-bottom:10px;">
+                        <small style="color:var(--text-sub)">📍 ${food.shop_name}</small>
+                        <span class="food-tag">${food.category || 'ทั่วไป'}</span>
+                    </div>
+                    <h3 style="margin:0 0 15px 0; font-size: 1.25rem;">${food.name}</h3>
+                    <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #f1f5f9; pt-15px; padding-top:15px;">
+                        <span style="color:var(--text-sub); font-size:0.9rem;">เริ่มต้นที่</span>
+                        <span class="price-tag">฿${food.price}</span>
                     </div>
                 </div>
             </div>
@@ -264,17 +253,75 @@ function renderFoods(foods) {
 
 function handleFilter() {
     const keyword = document.getElementById("searchInput").value.toLowerCase();
-    // ค้นหาทั้งจากชื่ออาหาร และชื่อร้านค้า
-    const filtered = allFoods.filter(food => 
-        food.name.toLowerCase().includes(keyword) || 
-        food.shop_name.toLowerCase().includes(keyword)
+    const filtered = allFoods.filter(f => 
+        f.name.toLowerCase().includes(keyword) || 
+        f.shop_name.toLowerCase().includes(keyword) ||
+        (f.category && f.category.toLowerCase().includes(keyword))
     );
     renderFoods(filtered);
 }
 
-function openRestaurant(id) { window.location.href = `restaurant.html?id=${id}`; }
-function goBack() { window.location.href = "home.html"; }
-function goHome() { window.location.href = "home.html"; }
+// --- ระบบ AI วิเคราะห์คำสั่งผสม (Category + Budget) ---
+function askAI() {
+    const prompt = document.getElementById("aiPrompt").value.trim();
+    const responseDiv = document.getElementById("aiResponse");
+    
+    if (!prompt) return;
+
+    responseDiv.innerHTML = "🤖 AI กำลังวิเคราะห์ตัวเลือกที่ดีที่สุด...";
+
+    setTimeout(() => {
+        // 1. สกัดตัวเลขงบประมาณ
+        const match = prompt.match(/\d+/);
+        const budget = match ? parseInt(match[0]) : null;
+
+        // 2. ค้นหาหมวดหมู่จากคำสำคัญ
+        const catMap = {
+            "เมนูข้าว": ["ข้าว", "กะเพรา", "จานเดียว"],
+            "เมนูเส้น": ["เส้น", "ก๋วยเตี๋ยว", "บะหมี่", "ผัดไทย", "ราดหน้า"],
+            "ของหวาน": ["หวาน", "ขนม", "ไอศกรีม", "เค้ก", "น้ำแข็งใส"],
+            "เครื่องดื่ม": ["น้ำ", "เครื่องดื่ม", "ชา", "กาแฟ", "นม", "โซดา"]
+        };
+
+        let foundCat = "";
+        for (let cat in catMap) {
+            if (catMap[cat].some(key => prompt.includes(key)) || prompt.includes(cat)) {
+                foundCat = cat;
+                break;
+            }
+        }
+
+        // 3. กรองข้อมูลตามเงื่อนไข
+        let filtered = allFoods.filter(food => {
+            const price = parseFloat(food.price);
+            const foodCat = (food.category || "");
+            
+            const budgetOk = budget ? price <= budget : true;
+            const categoryOk = foundCat ? foodCat.includes(foundCat) : true;
+            
+            // ถ้าไม่เจอหมวดหมู่ ให้หาว่าชื่ออาหารตรงกับคำค้นไหม (กรณีระบุชื่ออาหาร)
+            const textMatch = !foundCat ? (food.name.includes(prompt) || food.shop_name.includes(prompt)) : true;
+
+            return budgetOk && categoryOk && (foundCat ? true : textMatch);
+        });
+
+        // 4. จัดลำดับ (ถ้ามีงบ เอาแพงที่สุดแต่ไม่เกินงบขึ้นก่อน)
+        if (budget) filtered.sort((a, b) => b.price - a.price);
+
+        // 5. แสดงผลตอบกลับ
+        if (filtered.length > 0) {
+            let resMsg = "🤖 AI เจอเมนูที่น่าสนใจแล้วครับ!";
+            if (foundCat && budget) resMsg = `🤖 สำหรับ${foundCat} ในงบ ${budget}.- เมนูเหล่านี้คุ้มค่าที่สุดครับ`;
+            else if (foundCat) resMsg = `🤖 จัดรายการในหมวด "${foundCat}" มาให้เลือกครับ`;
+            else if (budget) resMsg = `🤖 ในงบ ${budget}.- นี่คือเมนูทั้งหมดที่คุณสั่งได้ครับ`;
+
+            responseDiv.innerHTML = resMsg;
+            renderFoods(filtered);
+        } else {
+            responseDiv.innerHTML = "🤖 เสียใจด้วยครับ AI หาเมนูที่ตรงเงื่อนไขไม่เจอ ลองปรับงบหรือเปลี่ยนหมวดดูนะครับ";
+        }
+    }, 600);
+}
 </script>
 
 </body>
